@@ -1,0 +1,11 @@
+{
+  "id": "mod_overdrive",
+  "display_name": "Overdrive Coil",
+  "tier": 2,
+  "slot_type": "weapon",
+  "effect": "firerate_boost",
+  "stat_delta": { "firerate": 1.8 },
+  "side_effect": "heat_generation_increase",
+  "side_delta": { "heat_per_shot": 3.0 },
+  "description": "Spinge il meccanismo di fuoco oltre i limiti nominali. Più veloce. Più caldo."
+}

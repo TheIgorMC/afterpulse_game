@@ -1,0 +1,17 @@
+{
+  "id": "enemy_patrol_drone",
+  "display_name": "Patrol Drone",
+  "tier": 1,
+  "hp": 60,
+  "speed": 1.5,
+  "radius": 11,
+  "detection_range": 240,
+  "attack_type": "ranged",
+  "damage": 12,
+  "attack_range": 280,
+  "shoot_interval": 90,
+  "drop_xp": 25,
+  "loot_table": "enemy_drone_drops",
+  "corporation": "voxon",
+  "color_placeholder": "#ff8800"
+}

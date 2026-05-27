@@ -1,0 +1,11 @@
+{
+  "id": "mod_heat_sink",
+  "display_name": "CryoSink",
+  "tier": 2,
+  "slot_type": "weapon",
+  "effect": "heat_reduction",
+  "stat_delta": { "heat_per_shot": -4.0 },
+  "side_effect": "firerate_reduction",
+  "side_delta": { "firerate": -0.8 },
+  "description": "Dissipatore criogenico. Drasticamente meno calore, ma con cadenza ridotta."
+}

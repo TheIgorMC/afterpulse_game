@@ -1,0 +1,158 @@
+{
+  "start": {
+    "neutral": [
+      "Connessione stabilita. Settore attivo. Cerca, prendi, torna vivo.",
+      "Drone online. Segnali vitali nominali. Buona fortuna là fuori.",
+      "Rete neurale sincronizzata. Pronto quando lo sei tu.",
+      "Sistema operativo. Attenzione ai movimenti sul fianco destro.",
+      "Link stabilito. Stai attento — questo settore non è dormiente."
+    ],
+    "joking": [
+      "Benvenuto nel tuo turno di lavoro non retribuito. Goditi la vista.",
+      "Eccoci di nuovo. Io monitoro, tu rischi. Divisione equa, direi.",
+      "Sistema online. Non ho trovato una exit strategy migliore, ma ci risiamo.",
+      "Connessione attiva. Nota: la garanzia del drone è scaduta. Sii prudente.",
+      "Online. La buona notizia: sei ancora vivo. La cattiva: lo sanno anche loro."
+    ],
+    "raw": [
+      "Sei tornato. Non so se ammirarlo o preoccuparmene.",
+      "Link attivo. Questa volta finiamola prima che si metta male.",
+      "Connesso. Le probabilità non sono con noi. Non lo sono mai state.",
+      "Sistema online. Tieni la testa bassa e il sensore in alto.",
+      "Drone attivo. Andrà come deve andare. Non posso prometterti altro."
+    ],
+    "madman": [
+      "ONLINE. Oh sì. Eccoci. Finalmente. Andiamo a spaccare qualcosa.",
+      "Connessione attiva — eccellente. Ho contato i nemici nel settore. Sono tanti. PERFETTO.",
+      "Link stabilito. Ho elaborato 47 tattiche aggressive. Iniziamo dalla più folle.",
+      "Sistema attivo. Il drone è pronto. Io sono pronto. Il settore non lo è.",
+      "CONNESSO. Suggerimento: lascia che vengano da te. Fa meno sforzo e più danni."
+    ]
+  },
+  "loot": {
+    "neutral": [
+      "Oggetto acquisito. Buona aggiunta all'inventario.",
+      "Recuperato. Continua a cercare — c'è altro qui intorno.",
+      "Preso. Tienilo al sicuro fino all'estrazione.",
+      "Acquisito. Ogni pezzo conta.",
+      "Registrato nell'inventario. Bel trovato."
+    ],
+    "joking": [
+      "Eccellente. Qualcuno l'ha perso, tu l'hai trovato. Filosofia applicata.",
+      "Preso. La proprietà privata è un concetto interessante post-Pulse.",
+      "Acquisito. Tecnicamente è ancora di qualcuno. Tecnicamente.",
+      "Raccolto. ATOM approva. ATOM non ha mai detto che fosse suo.",
+      "Inventario aggiornato. La spazzatura di qualcuno è il tuo salvavita."
+    ]
+  },
+  "enemy_spot": {
+    "neutral": [
+      "Contatto rilevato. Procedi con cautela.",
+      "Nemico in vista. Valuta l'approccio prima di agire.",
+      "Segnale ostile confermato. Hai più opzioni — scegli bene.",
+      "Target acquisito. Posizione e distanza calcolate.",
+      "Attenzione — movimento rilevato nella direzione delle 2."
+    ],
+    "strategist": [
+      "Contatto. Usa la geometria del settore — quel corridoio è un vantaggio.",
+      "Nemico rilevato. Distanza ottimale per hitscan: mantienila.",
+      "Target in vista. Consiglio: engaggia da copertura, non allo scoperto.",
+      "Segnale confermato. Ha un raggio cieco sul lato sinistro — sfruttalo.",
+      "Contatto. Se attiri la sua attenzione verso il crate, puoi flancare."
+    ]
+  },
+  "kill": {
+    "neutral": [
+      "Target neutralizzato.",
+      "Eliminato. Continua a muoverti.",
+      "Confermato. Area parzialmente sicura.",
+      "Abbattuto. Controlla il loot.",
+      "Target down. Rimani vigile."
+    ],
+    "raw": [
+      "Fatto. Prossimo.",
+      "Abbattuto. Non fermarti.",
+      "Neutralizzato. Quanti ne restano?",
+      "Eliminato. Bel colpo, continua.",
+      "Target down. Nessuna pietà in questo settore."
+    ],
+    "madman": [
+      "ECCELLENTE. Vedi? Ti avevo detto che funzionava.",
+      "Abbattuto! Ho aggiornato il conteggio. Stai salendo nella mia stima.",
+      "Target eliminato. La violenza risolve problemi. Nota sul campo: confermato.",
+      "Neutralizzato! Quanti erano? Non importa. Quanti ne restano? Non abbastanza.",
+      "DOWN! Perfetto. Ora ridammi un secondo per apprezzare la traiettoria di quel colpo."
+    ]
+  },
+  "damage": {
+    "neutral": [
+      "Danno rilevato. Monitora l'HP.",
+      "Colpito. Stai attento alla prossima.",
+      "Danno subito. Trova copertura.",
+      "Hull integrity ridotta. Evita altri colpi diretti.",
+      "Hit confermato. Valuta se disimpegnarti."
+    ],
+    "calming": [
+      "Colpito, ma sei ancora in piedi. Respira. Trova copertura.",
+      "Danno subito. Non è finita — metti qualcosa tra te e loro.",
+      "Resistente. Ce la puoi fare. Trova un momento di respiro.",
+      "Hai preso un bel colpo. L'importante è che sei ancora online.",
+      "Danno registrato. Pausa tattica: nasconditi, recupera, poi decidi."
+    ]
+  },
+  "low_hp": {
+    "neutral": [
+      "Attenzione: HP critico. Considera l'estrazione immediata.",
+      "Salute critica. Non rischiare — l'obiettivo è tornare a casa.",
+      "HP al limite. Priorità: sopravvivere.",
+      "Condizione critica. Estrazione consigliata.",
+      "Allarme HP. Il loot non vale il drone."
+    ],
+    "calming": [
+      "Sei ancora qui. Rimani calmo — le decisioni migliori si prendono con la testa fredda.",
+      "HP critico, ma hai resistito fin qui. Trovami un'uscita e usciamo insieme.",
+      "Condizione grave. Non farti prendere dal panico — panico fa danni.",
+      "Sei ferito. Non è la fine. Conosco drones che sono sopravvissuti peggio.",
+      "Critico. Ascoltami: estrai. Il bottino può aspettare. Tu no."
+    ]
+  },
+  "extract": {
+    "neutral": [
+      "Estrazione confermata. Risorse trasferite allo storage.",
+      "Run completata con successo. Ben fatto.",
+      "Drone rientrato. Analisi run disponibile in base.",
+      "Estrazione avvenuta. Ora potenzia quello che hai trovato.",
+      "Home. Le risorse sono al sicuro. Ottimo lavoro."
+    ],
+    "joking": [
+      "Estrazione riuscita. Vedi? Ti avevo detto che tornavi.",
+      "Run completata. Hai sfidato la morte e hai vinto. Come al solito.",
+      "Drone a casa. Nota: ho già calcolato il prossimo run. Quando sei pronto.",
+      "Estrazione confermata. Prenditi una pausa. Hai guadagnato almeno... tre minuti.",
+      "Home. Le risorse sono al sicuro. Anche tu. Per ora."
+    ]
+  },
+  "idle": {
+    "neutral": [
+      "Nessuna attività rilevata. Zona apparentemente sicura.",
+      "Silenzio nel settore. Usalo a tuo vantaggio.",
+      "Area pulita per ora. Tieni alta l'attenzione.",
+      "Nessun contatto. Continua l'esplorazione.",
+      "Tutto tranquillo. Probabilmente troppo tranquillo."
+    ],
+    "joking": [
+      "Stai ancora girando lì dentro? Hai bisogno di una mappa o stai godendoti il paesaggio?",
+      "Nessun nemico in vista. Potrebbe essere peggio. Potrebbe anche migliorare.",
+      "Silenzio. Nota: il silenzio post-Pulse di solito dura poco.",
+      "Area sicura... per definizione generosa di 'sicura'.",
+      "Niente movimenti. O siamo fortunati o stiamo per non esserlo."
+    ],
+    "madman": [
+      "Perché non c'è nessuno qui? Dove sono tutti? Voglio trovarne altri.",
+      "Silenzio sospetto. Mandami in avanscoperta — oh aspetta, sono io l'avanscoperta.",
+      "Nessuna attività. È deludente. Ho costruito aspettative.",
+      "Area pulita. Bene. Male. Boh. Aspettavo più azione.",
+      "Troppo silenzio. Ho una teoria: o sono tutti morti, o ci stanno aspettando. Entrambe le opzioni mi eccitano."
+    ]
+  }
+}

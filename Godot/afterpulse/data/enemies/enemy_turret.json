@@ -1,0 +1,17 @@
+{
+  "id": "enemy_turret",
+  "display_name": "Auto-Turret",
+  "tier": 1,
+  "hp": 120,
+  "speed": 0,
+  "radius": 14,
+  "detection_range": 320,
+  "attack_type": "ranged",
+  "damage": 18,
+  "attack_range": 320,
+  "shoot_interval": 60,
+  "drop_xp": 40,
+  "loot_table": "enemy_turret_drops",
+  "corporation": "voxon",
+  "color_placeholder": "#888888"
+}

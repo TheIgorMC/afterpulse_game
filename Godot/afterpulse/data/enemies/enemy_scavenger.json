@@ -1,0 +1,17 @@
+{
+  "id": "enemy_scavenger",
+  "display_name": "Scavenger",
+  "tier": 1,
+  "hp": 45,
+  "speed": 1.8,
+  "radius": 10,
+  "detection_range": 180,
+  "attack_type": "melee",
+  "damage": 8,
+  "attack_range": 32,
+  "attack_interval": 80,
+  "drop_xp": 15,
+  "loot_table": "enemy_scavenger_drops",
+  "corporation": "none",
+  "color_placeholder": "#cc4422"
+}

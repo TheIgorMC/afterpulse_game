@@ -1,0 +1,46 @@
+{
+  "tiers": [
+    {
+      "tier": 0,
+      "name": "Rifugio",
+      "description": "Quattro muri e un tetto. Appena sopravvivibile.",
+      "unlocks": ["drone_bay_basic", "storage_basic"],
+      "cost": {}
+    },
+    {
+      "tier": 1,
+      "name": "Postazione",
+      "description": "Luce stabile, pannelli solari di recupero.",
+      "unlocks": ["weapon_bench_basic", "mod_lab_basic"],
+      "cost": { "battery_cell": 5, "wire_bundle": 8, "metal_scrap": 10 }
+    },
+    {
+      "tier": 2,
+      "name": "Laboratorio",
+      "description": "Workbench, schermatura EM, connessione dati parziale.",
+      "unlocks": ["fusion_bench", "snippet_viewer"],
+      "cost": { "circuit_board": 5, "drone_component": 3, "energy_cell": 10 }
+    },
+    {
+      "tier": 3,
+      "name": "Fortino",
+      "description": "Rinforzi strutturali, generatore ridondante.",
+      "unlocks": ["drone_bay_advanced", "storage_expanded"],
+      "cost": { "armor_plate": 4, "circuit_board": 8, "drone_component": 5 }
+    },
+    {
+      "tier": 4,
+      "name": "Centro Operativo",
+      "description": "Sistema di monitoraggio zone, intercettazioni radio.",
+      "unlocks": ["zone_scanner", "mod_lab_advanced"],
+      "cost": { "encryption_key": 2, "drone_component": 8, "kara_chip": 1 }
+    },
+    {
+      "tier": 5,
+      "name": "Sanctum",
+      "description": "Fortezza personale. ATOM dice che è esagerato. Ha torto.",
+      "unlocks": ["all_stations_max", "atom_memory_upgrade"],
+      "cost": { "kara_chip": 3, "weapon_part_legendary": 1, "drone_component": 12 }
+    }
+  ]
+}

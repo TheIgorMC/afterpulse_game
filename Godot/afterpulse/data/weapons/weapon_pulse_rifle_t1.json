@@ -1,0 +1,15 @@
+{
+  "id": "weapon_pulse_rifle_t1",
+  "display_name": "Pulse Rifle Mk.I",
+  "tier": 1,
+  "attack_type": "hitscan",
+  "damage": 14,
+  "firerate": 3.0,
+  "range": 320,
+  "ammo_type": "energy_cell",
+  "ammo_per_shot": 1,
+  "mod_slots": 0,
+  "heat_per_shot": 6.0,
+  "corporation": "takumi",
+  "description": "Fucile a impulso energetico di prima generazione. Preciso, consuma energia."
+}

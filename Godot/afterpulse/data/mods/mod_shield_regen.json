@@ -1,0 +1,11 @@
+{
+  "id": "mod_shield_regen",
+  "display_name": "Regen Shell",
+  "tier": 2,
+  "slot_type": "drone",
+  "effect": "shield_regen_rate_boost",
+  "stat_delta": { "shield_regen_rate": 0.05 },
+  "side_effect": "max_hp_reduction",
+  "side_delta": { "max_hp": -10 },
+  "description": "Lo scudo si ricarica più velocemente, ma il telaio è stato alleggerito per farci spazio."
+}

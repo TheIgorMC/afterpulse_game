@@ -1,0 +1,14 @@
+{
+  "id": "weapon_basher",
+  "display_name": "Basher Arm",
+  "tier": 1,
+  "attack_type": "melee",
+  "damage": 22,
+  "firerate": 1.8,
+  "range": 40,
+  "ammo_type": "none",
+  "mod_slots": 0,
+  "heat_per_shot": 0.0,
+  "corporation": "takumi",
+  "description": "Braccio rinforzato con punta magnetica. Semplice, affidabile, brutale."
+}

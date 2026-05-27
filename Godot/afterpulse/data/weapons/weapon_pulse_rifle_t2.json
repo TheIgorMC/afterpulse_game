@@ -1,0 +1,16 @@
+{
+  "id": "weapon_pulse_rifle_t2",
+  "display_name": "VX Pulse Rifle",
+  "tier": 2,
+  "attack_type": "projectile",
+  "damage": 18,
+  "firerate": 4.5,
+  "range": 380,
+  "bullet_speed": 600,
+  "ammo_type": "energy_cell",
+  "ammo_per_shot": 1,
+  "mod_slots": 1,
+  "heat_per_shot": 8.0,
+  "corporation": "voxon",
+  "description": "Versione Voxon del fucile a impulso. Proiettile fisico, più danno, più calore."
+}

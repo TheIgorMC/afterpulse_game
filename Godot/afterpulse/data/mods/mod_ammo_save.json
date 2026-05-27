@@ -1,0 +1,11 @@
+{
+  "id": "mod_ammo_save",
+  "display_name": "Recycle Chamber",
+  "tier": 1,
+  "slot_type": "weapon",
+  "effect": "ammo_save_chance",
+  "stat_delta": { "ammo_save_chance": 0.20 },
+  "side_effect": "damage_reduction",
+  "side_delta": { "damage": -3 },
+  "description": "Il 20% dei colpi non consuma munizioni. Il compromesso: meno energia per colpo."
+}
