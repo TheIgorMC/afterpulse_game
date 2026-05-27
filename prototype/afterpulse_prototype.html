@@ -1,0 +1,1755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AFTERPULSE — Alpha Prototype</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+
+  :root {
+    --bg: #050810;
+    --panel: #0a0f1a;
+    --border: #1a2540;
+    --accent: #00d4ff;
+    --accent2: #ff4d00;
+    --accent3: #39ff14;
+    --warn: #ffcc00;
+    --danger: #ff2244;
+    --muted: #3a4a6a;
+    --text: #c8d8f0;
+    --text-dim: #5a7090;
+    --atom-bg: #060d18;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+    user-select: none;
+  }
+
+  /* ── SCANLINE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── GAME CANVAS ── */
+  #gameCanvas {
+    display: block;
+    position: absolute;
+    top: 0; left: 0;
+    image-rendering: pixelated;
+  }
+
+  /* ── HUD FRAME ── */
+  #hud {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* ── TOP BAR ── */
+  #topbar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: linear-gradient(180deg, rgba(5,8,16,0.95) 0%, rgba(5,8,16,0) 100%);
+    border-bottom: 1px solid rgba(0,212,255,0.12);
+  }
+
+  .logo {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    color: var(--accent);
+    text-shadow: 0 0 20px rgba(0,212,255,0.6);
+  }
+
+  .logo span { color: var(--accent2); }
+
+  .zone-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  #run-info {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .stat-chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
+
+  .stat-chip .val {
+    color: var(--accent);
+    font-size: 13px;
+  }
+
+  /* ── BATTERY BAR ── */
+  #battery-wrap {
+    position: absolute;
+    top: 60px; left: 16px;
+    width: 200px;
+  }
+
+  .bar-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .bar-track {
+    height: 6px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    transition: width 0.3s ease;
+    position: relative;
+  }
+
+  .bar-fill::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.3) 50%, transparent 100%);
+    animation: shimmer 2s linear infinite;
+  }
+
+  @keyframes shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  #battery-bar { background: linear-gradient(90deg, var(--accent), #0088cc); }
+  #health-bar { background: linear-gradient(90deg, var(--accent3), #22aa00); }
+  #heat-bar { background: linear-gradient(90deg, var(--warn), var(--accent2)); }
+
+  .bar-fill.critical { background: linear-gradient(90deg, var(--danger), #aa0022) !important; }
+
+  /* ── MINIMAP ── */
+  #minimap {
+    position: absolute;
+    top: 60px; right: 16px;
+    width: 140px;
+    height: 140px;
+    border: 1px solid rgba(0,212,255,0.2);
+    background: rgba(5,8,16,0.85);
+    overflow: hidden;
+  }
+
+  #minimap::before {
+    content: 'SECTOR MAP';
+    position: absolute;
+    top: 4px; left: 6px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    z-index: 2;
+  }
+
+  #minimapCanvas { display: block; }
+
+  /* ── ATOM PANEL ── */
+  #atom-panel {
+    position: absolute;
+    bottom: 16px; left: 16px;
+    width: 360px;
+    pointer-events: none;
+  }
+
+  #atom-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .atom-icon {
+    width: 32px; height: 32px;
+    border: 1px solid var(--accent);
+    background: var(--atom-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+
+  .atom-icon::before {
+    content: 'A';
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--accent);
+  }
+
+  .atom-icon.glitch::before {
+    animation: glitch-char 0.3s steps(1) infinite;
+  }
+
+  @keyframes glitch-char {
+    0%,100% { content: 'A'; color: var(--accent); }
+    25% { content: '@'; color: var(--accent2); transform: translate(-2px, 1px); }
+    50% { content: '4'; color: var(--accent3); transform: translate(2px, -1px); }
+    75% { content: 'Δ'; color: var(--warn); }
+  }
+
+  .atom-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--accent);
+  }
+
+  .atom-tone {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  #atom-text-box {
+    background: rgba(6,13,24,0.9);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-left: 2px solid var(--accent);
+    padding: 10px 12px;
+    min-height: 48px;
+  }
+
+  #atom-text {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  #atom-text.glitch-text {
+    animation: text-glitch 0.15s steps(1) infinite;
+  }
+
+  @keyframes text-glitch {
+    0%,100% { opacity: 1; transform: none; }
+    50% { opacity: 0.7; transform: translate(1px, 0); color: var(--accent2); }
+  }
+
+  /* ── INVENTORY ── */
+  #inventory {
+    position: absolute;
+    bottom: 16px; right: 16px;
+    width: 220px;
+    background: rgba(6,10,22,0.9);
+    border: 1px solid var(--border);
+  }
+
+  .inv-header {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .inv-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    padding: 6px;
+    background: var(--border);
+  }
+
+  .inv-slot {
+    background: var(--panel);
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    position: relative;
+    transition: background 0.2s;
+    cursor: default;
+  }
+
+  .inv-slot.filled { background: rgba(0,212,255,0.06); }
+
+  .inv-slot .item-count {
+    position: absolute;
+    bottom: 2px; right: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--accent);
+  }
+
+  .inv-slot .item-label {
+    font-size: 8px;
+    color: var(--text-dim);
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 0;
+    line-height: 1;
+    margin-top: 2px;
+  }
+
+  /* ── ALERTS ── */
+  #alert-area {
+    position: absolute;
+    top: 60px;
+    left: 50%; transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .alert {
+    background: rgba(6,10,22,0.95);
+    border: 1px solid var(--accent);
+    padding: 6px 16px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: var(--accent);
+    animation: alertIn 0.2s ease, alertOut 0.4s ease 2.6s forwards;
+    white-space: nowrap;
+  }
+
+  .alert.danger { border-color: var(--danger); color: var(--danger); }
+  .alert.success { border-color: var(--accent3); color: var(--accent3); }
+  .alert.warn { border-color: var(--warn); color: var(--warn); }
+
+  @keyframes alertIn {
+    from { opacity: 0; transform: translateY(-8px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes alertOut {
+    to { opacity: 0; transform: translateY(-8px); }
+  }
+
+  /* ── EXTRACTION PROGRESS ── */
+  #extract-progress {
+    display: none;
+    position: absolute;
+    bottom: 80px; left: 50%; transform: translateX(-50%);
+    width: 200px;
+    text-align: center;
+  }
+
+  #extract-progress.active { display: block; }
+
+  #extract-progress .label {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--accent3);
+    margin-bottom: 6px;
+    animation: pulse-text 0.5s ease infinite alternate;
+  }
+
+  @keyframes pulse-text {
+    from { opacity: 0.6; }
+    to { opacity: 1; }
+  }
+
+  #extract-bar-track {
+    height: 4px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(57,255,20,0.3);
+  }
+
+  #extract-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent3);
+    box-shadow: 0 0 8px var(--accent3);
+    transition: width 0.1s linear;
+  }
+
+  /* ── START / END SCREENS ── */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(5,8,16,0.94);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 500;
+    gap: 16px;
+  }
+
+  .overlay h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 48px;
+    font-weight: 900;
+    letter-spacing: 12px;
+    color: var(--accent);
+    text-shadow: 0 0 40px rgba(0,212,255,0.5), 0 0 80px rgba(0,212,255,0.2);
+    margin-bottom: 4px;
+  }
+
+  .overlay h1 span { color: var(--accent2); }
+
+  .overlay .sub {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: var(--text-dim);
+    margin-bottom: 20px;
+  }
+
+  .btn-primary {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 4px;
+    color: var(--bg);
+    background: var(--accent);
+    border: none;
+    padding: 14px 40px;
+    cursor: pointer;
+    pointer-events: all;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.1s, box-shadow 0.2s;
+    text-transform: uppercase;
+  }
+
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: rgba(255,255,255,0.2);
+    transition: left 0.3s;
+  }
+
+  .btn-primary:hover { box-shadow: 0 0 24px rgba(0,212,255,0.5); transform: scale(1.03); }
+  .btn-primary:hover::before { left: 100%; }
+  .btn-primary:active { transform: scale(0.97); }
+
+  .controls-hint {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    line-height: 2;
+    text-align: center;
+  }
+
+  .controls-hint b { color: var(--accent); }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px 32px;
+    margin: 8px 0;
+  }
+
+  .result-item {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    color: var(--text-dim);
+  }
+
+  .result-item .rv {
+    color: var(--accent3);
+    font-size: 15px;
+  }
+
+  /* ── WEAPON HUD ── */
+  #weapon-hud {
+    position: absolute;
+    bottom: 16px;
+    left: 50%; transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: rgba(6,10,22,0.88);
+    border: 1px solid var(--border);
+    padding: 8px 20px;
+  }
+
+  .weapon-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .weapon-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+  }
+
+  .weapon-slot.active .weapon-name { color: var(--accent); }
+
+  .weapon-ammo {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 16px;
+    color: var(--text);
+    font-weight: bold;
+  }
+
+  .weapon-slot.active .weapon-ammo { color: var(--warn); }
+
+  .ammo-type {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+  }
+
+  .weapon-divider {
+    width: 1px;
+    height: 36px;
+    background: var(--border);
+  }
+
+  /* ── CORNER DECOR ── */
+  .corner-decor {
+    position: absolute;
+    width: 20px; height: 20px;
+    pointer-events: none;
+  }
+
+  .corner-decor.tl { top: 0; left: 0; border-top: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+  .corner-decor.tr { top: 0; right: 0; border-top: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+  .corner-decor.bl { bottom: 0; left: 0; border-bottom: 2px solid var(--accent); border-left: 2px solid var(--accent); }
+  .corner-decor.br { bottom: 0; right: 0; border-bottom: 2px solid var(--accent); border-right: 2px solid var(--accent); }
+
+  /* ── FLASH OVERLAY ── */
+  #flash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 200;
+    opacity: 0;
+    transition: opacity 0.1s;
+  }
+
+  /* ── ENEMY HEALTH BARS ── */
+  .enemy-label {
+    position: absolute;
+    pointer-events: none;
+    transform: translate(-50%, -100%);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--danger);
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- FLASH -->
+<div id="flash"></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="corner-decor tl"></div>
+  <div class="corner-decor tr"></div>
+  <div class="corner-decor bl"></div>
+  <div class="corner-decor br"></div>
+
+  <!-- Top bar -->
+  <div id="topbar">
+    <div class="logo">AFTER<span>PULSE</span></div>
+    <div class="zone-label" id="zone-label">SECTOR: RESIDENTIAL-04</div>
+    <div id="run-info">
+      <div class="stat-chip">KILLS <span class="val" id="kill-count">0</span></div>
+      <div class="stat-chip">SCORE <span class="val" id="score-display">0</span></div>
+      <div class="stat-chip">ZONE <span class="val" id="zone-num">1</span></div>
+    </div>
+  </div>
+
+  <!-- Bars -->
+  <div id="battery-wrap">
+    <div class="bar-label"><span>BATTERY</span><span id="bat-pct">100%</span></div>
+    <div class="bar-track"><div class="bar-fill" id="battery-bar" style="width:100%"></div></div>
+    <div style="height:6px"></div>
+    <div class="bar-label"><span>HULL</span><span id="hp-pct">100%</span></div>
+    <div class="bar-track"><div class="bar-fill" id="health-bar" style="width:100%"></div></div>
+    <div style="height:6px"></div>
+    <div class="bar-label"><span>HEAT</span><span id="heat-pct">0%</span></div>
+    <div class="bar-track"><div class="bar-fill" id="heat-bar" style="width:0%"></div></div>
+  </div>
+
+  <!-- Minimap -->
+  <div id="minimap">
+    <canvas id="minimapCanvas" width="140" height="140"></canvas>
+  </div>
+
+  <!-- ATOM -->
+  <div id="atom-panel">
+    <div id="atom-header">
+      <div class="atom-icon" id="atom-icon"></div>
+      <div>
+        <div class="atom-name">ATOM</div>
+        <div class="atom-tone" id="atom-tone-label">TONE: NEUTRAL</div>
+      </div>
+    </div>
+    <div id="atom-text-box">
+      <div id="atom-text">Awaiting deployment orders...</div>
+    </div>
+  </div>
+
+  <!-- Weapon HUD -->
+  <div id="weapon-hud">
+    <div class="weapon-slot active" id="w1">
+      <div class="weapon-name">PULSE RIFLE</div>
+      <div class="weapon-ammo" id="w1-ammo">24</div>
+      <div class="ammo-type">ENERGY CELL</div>
+    </div>
+    <div class="weapon-divider"></div>
+    <div class="weapon-slot" id="w2">
+      <div class="weapon-name">BASHER ARM</div>
+      <div class="weapon-ammo">∞</div>
+      <div class="ammo-type">MELEE</div>
+    </div>
+    <div class="weapon-divider"></div>
+    <div class="weapon-slot" id="w3">
+      <div class="weapon-name">EMP GRENADE</div>
+      <div class="weapon-ammo" id="w3-ammo">3</div>
+      <div class="ammo-type">THROWABLE</div>
+    </div>
+  </div>
+
+  <!-- Inventory -->
+  <div id="inventory">
+    <div class="inv-header">
+      <span>CARGO</span>
+      <span id="inv-weight">0 / 12</span>
+    </div>
+    <div class="inv-grid" id="inv-grid"></div>
+  </div>
+
+  <!-- Alerts -->
+  <div id="alert-area"></div>
+
+  <!-- Extract progress -->
+  <div id="extract-progress">
+    <div class="label">▶ EXTRACTING...</div>
+    <div id="extract-bar-track">
+      <div id="extract-bar-fill"></div>
+    </div>
+  </div>
+</div>
+
+<!-- START SCREEN -->
+<div class="overlay" id="start-screen">
+  <h1>AFTER<span>PULSE</span></h1>
+  <div class="sub">ALPHA BUILD v0.1 — SECTOR RESIDENTIAL-04</div>
+  <div class="controls-hint">
+    <b>WASD</b> / Arrow Keys — Move Drone<br>
+    <b>MOUSE</b> — Aim &nbsp;|&nbsp; <b>LMB</b> — Fire<br>
+    <b>E</b> — Pick up item &nbsp;|&nbsp; <b>F</b> — EMP Grenade<br>
+    <b>HOLD E</b> on extraction zone — Extract<br>
+    <b>1 / 2 / 3</b> — Switch weapons
+  </div>
+  <button class="btn-primary" id="start-btn">DEPLOY DRONE</button>
+</div>
+
+<!-- END SCREEN -->
+<div class="overlay" id="end-screen" style="display:none">
+  <h1 id="end-title">EXTRACTED</h1>
+  <div class="sub" id="end-sub">RUN COMPLETE</div>
+  <div class="result-grid" id="result-grid"></div>
+  <button class="btn-primary" id="restart-btn">REDEPLOY</button>
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════
+// AFTERPULSE — Alpha Engine
+// ════════════════════════════════════════════════════════════
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const mmCanvas = document.getElementById('minimapCanvas');
+const mmCtx = mmCanvas.getContext('2d');
+
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ── CONSTANTS ──────────────────────────────────────────────
+const TILE = 48;
+const DRONE_SPEED = 2.2;
+const DRONE_RADIUS = 14;
+const BULLET_SPEED = 6.5;
+const ENEMY_SPEED = 0.8;
+const ENEMY_FAST_SPEED = 1.3;
+const START_TX = 4;
+const START_TY = 4;
+
+// ── GAME STATE ─────────────────────────────────────────────
+let state = 'menu'; // menu | playing | dead | extracted
+let score = 0, kills = 0;
+let extractTimer = 0, extractHeld = false;
+
+// ── INPUT ──────────────────────────────────────────────────
+const keys = {};
+const mouse = { x: 0, y: 0, down: false };
+window.addEventListener('keydown', e => { keys[e.code] = true; handleKeyDown(e); });
+window.addEventListener('keyup', e => { keys[e.code] = false; });
+canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+canvas.addEventListener('mousedown', e => { if(e.button===0){ mouse.down=true; tryShoot(); }});
+canvas.addEventListener('mouseup', e => { if(e.button===0) mouse.down=false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+// ── CAMERA ─────────────────────────────────────────────────
+const cam = { x: 0, y: 0, shake: 0 };
+
+// ── ISOMETRIC PROJECTION ─────────────────────────────────
+function worldToIso(wx, wy) {
+  return {
+    x: wx - wy,
+    y: (wx + wy) * 0.5,
+  };
+}
+
+function isoToWorld(ix, iy) {
+  return {
+    x: iy + ix * 0.5,
+    y: iy - ix * 0.5,
+  };
+}
+
+function worldToScreen(wx, wy) {
+  const iso = worldToIso(wx, wy);
+  return {
+    x: (iso.x - cam.ix) + W / 2,
+    y: (iso.y - cam.iy) + H / 2,
+  };
+}
+
+function screenToWorld(sx, sy) {
+  const ix = sx - W / 2 + cam.ix;
+  const iy = sy - H / 2 + cam.iy;
+  return isoToWorld(ix, iy);
+}
+
+function getAimAngle() {
+  const target = screenToWorld(mouse.x, mouse.y);
+  return Math.atan2(target.y - drone.y, target.x - drone.x);
+}
+
+// ── MAP ────────────────────────────────────────────────────
+// 0=floor, 1=wall, 2=door, 3=crate, 4=extraction_zone
+let mapData = [];
+const MAP_W = 40, MAP_H = 30;
+
+function generateMap() {
+  mapData = [];
+  for(let y=0;y<MAP_H;y++){
+    mapData[y] = [];
+    for(let x=0;x<MAP_W;x++){
+      if(x===0||y===0||x===MAP_W-1||y===MAP_H-1) mapData[y][x]=1;
+      else mapData[y][x]=0;
+    }
+  }
+  // Rooms
+  const rooms = [
+    {x:2,y:2,w:10,h:8},
+    {x:14,y:2,w:8,h:6},
+    {x:24,y:2,w:14,h:10},
+    {x:2,y:12,w:12,h:8},
+    {x:16,y:10,w:10,h:10},
+    {x:28,y:14,w:10,h:8},
+    {x:2,y:22,w:16,h:6},
+    {x:20,y:22,w:18,h:6},
+  ];
+  rooms.forEach(r => {
+    for(let y=r.y;y<r.y+r.h;y++)
+      for(let x=r.x;x<r.x+r.w;x++)
+        if(y<MAP_H-1&&x<MAP_W-1) mapData[y][x]=0;
+    // wall outline
+    for(let y=r.y;y<r.y+r.h;y++){
+      if(r.x>1) mapData[y][r.x]=1;
+      if(r.x+r.w<MAP_W-1) mapData[y][r.x+r.w-1]=1;
+    }
+    for(let x=r.x;x<r.x+r.w;x++){
+      if(r.y>1) mapData[r.y][x]=1;
+      if(r.y+r.h<MAP_H-1) mapData[r.y+r.h-1][x]=1;
+    }
+    // Door openings
+    const mx = r.x+Math.floor(r.w/2);
+    const my = r.y+Math.floor(r.h/2);
+    if(r.y>1){ mapData[r.y][mx]=2; mapData[r.y][mx+1]=2; }
+    if(r.y+r.h<MAP_H-1){ mapData[r.y+r.h-1][mx]=2; }
+    if(r.x>1){ mapData[my][r.x]=2; }
+    if(r.x+r.w<MAP_W-1){ mapData[my][r.x+r.w-1]=2; }
+  });
+  // Corridors
+  const corridors = [
+    {x:12,y:4,w:3,h:6},{x:22,y:5,w:3,h:5},
+    {x:6,y:10,w:8,h:3},{x:16,y:8,w:10,h:3},
+    {x:26,y:12,w:3,h:3},{x:14,y:18,w:4,h:5},
+    {x:18,y:20,w:4,h:4}
+  ];
+  corridors.forEach(c=>{
+    for(let y=c.y;y<c.y+c.h;y++)
+      for(let x=c.x;x<c.x+c.w;x++)
+        if(y>0&&y<MAP_H-1&&x>0&&x<MAP_W-1) mapData[y][x]=0;
+  });
+  // Crates
+  const crateSpots = [[5,5],[7,5],[18,3],[26,4],[30,3],[4,15],[8,14],[20,13],[30,16],[5,24],[22,24],[35,25]];
+  crateSpots.forEach(([x,y])=>{ if(mapData[y]&&mapData[y][x]===0) mapData[y][x]=3; });
+  // Reserve the spawn tile as walkable floor.
+  if(mapData[START_TY] && mapData[START_TY][START_TX] !== undefined) {
+    mapData[START_TY][START_TX] = 0;
+  }
+  // Extraction zone
+  mapData[25][36]=4; mapData[25][37]=4;
+  mapData[26][36]=4; mapData[26][37]=4;
+}
+
+// ── TILE COLORS ────────────────────────────────────────────
+function tileColor(t) {
+  switch(t){
+    case 0: return '#0d1525';
+    case 1: return '#1a2844';
+    case 2: return '#1a3a2a';
+    case 3: return '#1e2a14';
+    case 4: return '#0d2010';
+    default: return '#000';
+  }
+}
+
+function tileStroke(t) {
+  switch(t){
+    case 0: return 'rgba(30,50,80,0.4)';
+    case 1: return '#253860';
+    case 2: return '#2a5a3a';
+    case 3: return '#3a4a22';
+    case 4: return '#39ff14';
+    default: return '#000';
+  }
+}
+
+// ── DRONE ──────────────────────────────────────────────────
+const drone = {
+  x: START_TX*TILE+TILE/2, y: START_TY*TILE+TILE/2,
+  hp: 100, maxHp: 100,
+  battery: 100, maxBattery: 100,
+  heat: 0,
+  angle: 0,
+  weapon: 0, // 0=rifle,1=melee,2=emp
+  ammo: [24, Infinity, 3],
+  shootCooldown: 0,
+  invFrames: 0,
+};
+
+// ── BULLETS ────────────────────────────────────────────────
+let bullets = [];
+let enemyBullets = [];
+
+// ── ENEMIES ────────────────────────────────────────────────
+let enemies = [];
+
+const ENEMY_TYPES = {
+  scavenger: { name:'SCAVENGER', hp:40, speed:ENEMY_SPEED, radius:12, color:'#cc4422', dmg:8, range:200, shootInterval:0, dropXp:15, label:'HUMAN' },
+  patrol:    { name:'PATROL DRONE', hp:60, speed:ENEMY_FAST_SPEED*0.8, radius:11, color:'#4488cc', dmg:12, range:280, shootInterval:90, dropXp:25, label:'DRONE' },
+  turret:    { name:'TURRET', hp:80, speed:0, radius:13, color:'#aa2244', dmg:15, range:320, shootInterval:70, dropXp:30, label:'TURRET' },
+};
+
+function spawnEnemies() {
+  enemies = [];
+  const spawns = [
+    {tx:18,ty:4,type:'patrol'},{tx:28,ty:5,type:'patrol'},
+    {tx:5,ty:14,type:'scavenger'},{tx:9,ty:15,type:'scavenger'},
+    {tx:22,ty:12,type:'patrol'},{tx:30,ty:17,type:'scavenger'},
+    {tx:31,ty:3,type:'turret'},{tx:36,ty:3,type:'turret'},
+    {tx:6,ty:25,type:'scavenger'},{tx:24,ty:25,type:'scavenger'},
+    {tx:29,ty:16,type:'turret'},
+  ];
+  spawns.forEach(s=>{
+    const t = ENEMY_TYPES[s.type];
+    enemies.push({
+      x: s.tx*TILE+TILE/2, y: s.ty*TILE+TILE/2,
+      hp: t.hp, maxHp: t.hp,
+      type: s.type, ...t,
+      angle: 0, shootTimer: Math.random()*t.shootInterval,
+      state: 'idle', alertTimer: 0,
+      id: Math.random(),
+    });
+  });
+}
+
+// ── LOOT ───────────────────────────────────────────────────
+let lootItems = [];
+
+const LOOT_DEFS = [
+  { emoji:'🔋', label:'BATTERY', weight: 2 },
+  { emoji:'⚙️', label:'CIRCUIT', weight: 1 },
+  { emoji:'🔩', label:'SCREW',   weight: 1 },
+  { emoji:'💊', label:'MEDKIT',  weight: 1 },
+  { emoji:'⚡', label:'FUEL',    weight: 1 },
+  { emoji:'🧲', label:'WIRE',    weight: 1 },
+];
+
+function spawnLoot() {
+  lootItems = [];
+  const spots = [
+    [5,5],[7,5],[6,5],[18,3],[26,4],[30,3],
+    [4,15],[8,14],[9,14],[20,13],[21,12],[30,16],
+    [5,24],[6,24],[22,24],[35,25],[33,25],[28,17]
+  ];
+  spots.forEach(([tx,ty])=>{
+    const def = LOOT_DEFS[Math.floor(Math.random()*LOOT_DEFS.length)];
+    lootItems.push({ x:tx*TILE+TILE/2, y:ty*TILE+TILE/2, ...def, collected:false, bobOffset:Math.random()*Math.PI*2 });
+  });
+}
+
+// ── INVENTORY ──────────────────────────────────────────────
+let inventory = [];
+const MAX_CARRY = 12;
+
+function renderInventoryUI() {
+  const grid = document.getElementById('inv-grid');
+  grid.innerHTML = '';
+  const slots = 9;
+  document.getElementById('inv-weight').textContent = `${inventory.length} / ${MAX_CARRY}`;
+  for(let i=0;i<slots;i++){
+    const div = document.createElement('div');
+    div.className = 'inv-slot' + (i<inventory.length?' filled':'');
+    if(i<inventory.length){
+      const item = inventory[i];
+      div.innerHTML = `<span>${item.emoji}</span><span class="item-label">${item.label}</span>`;
+    }
+    grid.appendChild(div);
+  }
+}
+
+// ── ATOM DIALOGUE ──────────────────────────────────────────
+const ATOM_LINES = {
+  start: [
+    "Drone online. Sector looks quiet. Don't trust it.",
+    "ATOM systems nominal. Scanning for life signs... there are several. Proceed with caution.",
+    "Welcome to the ruins, pilot. I've seen worse. Not much worse.",
+  ],
+  loot: [
+    "Secure the resource. Every scrap matters out here.",
+    "Resource acquired. Good. Keep moving — they heard that.",
+    "Circuit board? Could be worth something. Or could be fried. We'll find out.",
+    "Medkit. Hang onto that. You're going to need it.",
+    "Fuel cell. Beautiful. Our apartment stays lit another day.",
+  ],
+  enemy_spot: [
+    "Contact. I count one. Maybe two. Be efficient.",
+    "They've got eyes on you, pilot. Time to get creative.",
+    "Hostile detected. Their thermal signature is... agitated.",
+    "Incoming. Don't panic. Panicking doesn't help anyone.",
+  ],
+  kill: [
+    "Neutralized. Clean.",
+    "Down. Good work.",
+    "They won't miss that one. Probably.",
+    "That's one less variable in our survival equation.",
+    "Efficient. I approve.",
+  ],
+  damage: [
+    "Hull integrity dropping. This is not ideal.",
+    "We just took a hit. Route correction recommended.",
+    "That hurt. Hull breach forming. Watch yourself.",
+    "Damage sustained. Your armor thinks you're reckless. I agree.",
+  ],
+  low_hp: [
+    "Critical hull damage. Extract NOW or we lose the drone.",
+    "Warning. Warning. We are running out of time and structural integrity.",
+    "Pilot — if you die out here, I die too. Just something to consider.",
+  ],
+  extract: [
+    "Extraction confirmed. Resources secured. Not bad for a ruin.",
+    "Clean extraction. ATOM appreciates pilots who know when to leave.",
+    "We made it out. I always knew we would. ...I did not always know that.",
+  ],
+  idle: [
+    "Pilot, are you still there? The ruins aren't going to loot themselves.",
+    "I'm detecting elevated heart rate on your biometrics. Oh wait, I can't. Move.",
+    "Standing still is how you become a statue. Or a corpse.",
+  ],
+  emp: [
+    "EMP deployed. Beautiful chaos.",
+    "That'll scramble their sensors. Nice throw.",
+    "Electromagnetic disruption achieved. Science is wonderful.",
+  ],
+};
+
+let atomCooldown = 0;
+let currentTone = 'neutral';
+let aggressionScore = 0;
+
+function sayATOM(category, tone) {
+  if(atomCooldown > 0) return;
+  const lines = ATOM_LINES[category];
+  if(!lines) return;
+  const line = lines[Math.floor(Math.random()*lines.length)];
+  const el = document.getElementById('atom-text');
+  el.classList.remove('glitch-text');
+  if(tone === 'madman') el.classList.add('glitch-text');
+
+  let i = 0, out = '';
+  el.textContent = '';
+  const iv = setInterval(()=>{
+    out += line[i++];
+    el.textContent = out;
+    if(i >= line.length) clearInterval(iv);
+  }, 28);
+
+  document.getElementById('atom-icon').className = 'atom-icon' + (tone==='madman'?' glitch':'');
+  const tones = { neutral:'NEUTRAL', madman:'MADMAN // CORRUPTED', joking:'JOKING', strategist:'STRATEGIST', raw:'RAW HUMOR' };
+  document.getElementById('atom-tone-label').textContent = 'TONE: ' + (tones[tone]||'NEUTRAL');
+  atomCooldown = 220;
+}
+
+// ── ALERTS ─────────────────────────────────────────────────
+function showAlert(msg, type='') {
+  const area = document.getElementById('alert-area');
+  const el = document.createElement('div');
+  el.className = 'alert' + (type?' '+type:'');
+  el.textContent = msg;
+  area.appendChild(el);
+  setTimeout(()=>el.remove(), 3000);
+}
+
+// ── SCREEN FLASH ───────────────────────────────────────────
+function flash(color, alpha=0.4) {
+  const el = document.getElementById('flash');
+  el.style.background = color;
+  el.style.opacity = alpha;
+  setTimeout(()=>{ el.style.opacity=0; }, 100);
+}
+
+// ── CAMERA SHAKE ───────────────────────────────────────────
+function shake(amount) { cam.shake = Math.max(cam.shake, amount); }
+
+// ── COLLISION ──────────────────────────────────────────────
+function isSolid(wx, wy) {
+  const tx = Math.floor(wx/TILE);
+  const ty = Math.floor(wy/TILE);
+  if(tx<0||ty<0||tx>=MAP_W||ty>=MAP_H) return true;
+  return mapData[ty][tx] === 1;
+}
+
+function isCrate(wx, wy) {
+  const tx = Math.floor(wx/TILE);
+  const ty = Math.floor(wy/TILE);
+  if(tx<0||ty<0||tx>=MAP_W||ty>=MAP_H) return false;
+  return mapData[ty][tx] === 3;
+}
+
+function moveEntity(ent, dx, dy, radius) {
+  const nx = ent.x + dx;
+  const ny = ent.y + dy;
+  const r = radius;
+  const canX = !isSolid(nx+r, ent.y) && !isSolid(nx-r, ent.y) && !isSolid(nx, ent.y+r) && !isSolid(nx, ent.y-r)
+    && !isCrate(nx+r, ent.y) && !isCrate(nx-r, ent.y);
+  const canY = !isSolid(ent.x, ny+r) && !isSolid(ent.x, ny-r) && !isSolid(ent.x+r, ny) && !isSolid(ent.x-r, ny)
+    && !isCrate(ent.x, ny+r) && !isCrate(ent.x, ny-r);
+  if(canX) ent.x = nx;
+  if(canY) ent.y = ny;
+}
+
+// ── SHOOT ──────────────────────────────────────────────────
+let idleTimer = 0;
+function tryShoot() {
+  if(state !== 'playing') return;
+  if(drone.shootCooldown > 0) return;
+  const w = drone.weapon;
+  if(w === 1) { // melee
+    meleeAttack();
+    return;
+  }
+  if(w === 2) { // EMP
+    throwEMP();
+    return;
+  }
+  if(drone.ammo[0] <= 0) { showAlert('NO AMMO', 'danger'); return; }
+  if(drone.heat >= 100) { showAlert('OVERHEATED', 'warn'); return; }
+
+  const angle = getAimAngle();
+  bullets.push({ x:drone.x, y:drone.y, vx:Math.cos(angle)*BULLET_SPEED, vy:Math.sin(angle)*BULLET_SPEED, life:80, dmg:18, owner:'player' });
+  drone.ammo[0]--;
+  drone.heat = Math.min(100, drone.heat + 8);
+  drone.shootCooldown = 18;
+  aggressionScore++;
+  document.getElementById('w1-ammo').textContent = drone.ammo[0];
+  idleTimer = 0;
+}
+
+function meleeAttack() {
+  const angle = getAimAngle();
+  const reach = 55;
+  const tx = drone.x + Math.cos(angle)*reach;
+  const ty = drone.y + Math.sin(angle)*reach;
+  enemies.forEach(e=>{
+    const dist = Math.hypot(e.x-tx, e.y-ty);
+    if(dist < e.radius+18) {
+      hitEnemy(e, 35);
+      shake(6);
+    }
+  });
+  drone.shootCooldown = 40;
+  aggressionScore += 2;
+  flash('#ff4400', 0.15);
+}
+
+function throwEMP() {
+  if(drone.ammo[2] <= 0) { showAlert('NO EMP LEFT', 'danger'); return; }
+  const angle = getAimAngle();
+  const dist = 120;
+  const tx = drone.x + Math.cos(angle)*dist;
+  const ty = drone.y + Math.sin(angle)*dist;
+  enemies.forEach(e=>{
+    const d = Math.hypot(e.x-tx, e.y-ty);
+    if(d < 80) {
+      hitEnemy(e, 45);
+      e.shootTimer = (e.shootInterval||90) * 2;
+      e.state = 'idle';
+    }
+  });
+  drone.ammo[2]--;
+  document.getElementById('w3-ammo').textContent = drone.ammo[2];
+  drone.shootCooldown = 55;
+  flash('#00d4ff', 0.3);
+  shake(8);
+  showAlert('EMP DEPLOYED', '');
+  sayATOM('emp', currentTone);
+}
+
+// ── HIT ENEMY ──────────────────────────────────────────────
+function hitEnemy(e, dmg) {
+  e.hp -= dmg;
+  e.state = 'chase';
+  if(e.hp <= 0) {
+    const idx = enemies.indexOf(e);
+    if(idx>=0) enemies.splice(idx,1);
+    kills++;
+    score += e.dropXp;
+    document.getElementById('kill-count').textContent = kills;
+    document.getElementById('score-display').textContent = score;
+    // Drop loot
+    if(Math.random()<0.5) {
+      const def = LOOT_DEFS[Math.floor(Math.random()*LOOT_DEFS.length)];
+      lootItems.push({x:e.x, y:e.y, ...def, collected:false, bobOffset:Math.random()*Math.PI*2});
+    }
+    sayATOM('kill', currentTone);
+  }
+}
+
+// ── KEY EVENTS ─────────────────────────────────────────────
+function handleKeyDown(e) {
+  if(state !== 'playing') return;
+  if(e.code==='Digit1'){ drone.weapon=0; updateWeaponHUD(); }
+  if(e.code==='Digit2'){ drone.weapon=1; updateWeaponHUD(); }
+  if(e.code==='Digit3'){ drone.weapon=2; updateWeaponHUD(); }
+  if(e.code==='KeyF'){ throwEMP(); } // Quick-throw EMP regardless of active weapon
+  if(e.code==='KeyE'){ tryPickupOrExtract(); }
+  e.preventDefault?.();
+}
+
+function updateWeaponHUD() {
+  ['w1','w2','w3'].forEach((id,i)=>{
+    document.getElementById(id).className = 'weapon-slot' + (i===drone.weapon?' active':'');
+  });
+}
+
+// ── PICKUP / EXTRACT ───────────────────────────────────────
+function tryPickupOrExtract() {
+  if(state !== 'playing') return;
+  // Check extraction zone
+  const tx = Math.floor(drone.x/TILE);
+  const ty = Math.floor(drone.y/TILE);
+  if(mapData[ty]&&mapData[ty][tx]===4) {
+    startExtraction();
+    return;
+  }
+  // Check loot nearby
+  let picked = false;
+  lootItems.forEach(item=>{
+    if(!item.collected && inventory.length < MAX_CARRY) {
+      const dist = Math.hypot(item.x-drone.x, item.y-drone.y);
+      if(dist < 48) {
+        item.collected = true;
+        // Consumables apply instantly, other loot goes to cargo.
+        if(item.label==='BATTERY') {
+          drone.battery = Math.min(drone.maxBattery, drone.battery+20);
+        } else if(item.label==='MEDKIT') {
+          drone.hp = Math.min(drone.maxHp, drone.hp+25);
+        } else {
+          inventory.push({emoji:item.emoji, label:item.label});
+        }
+        renderInventoryUI();
+        score += 5;
+        picked = true;
+        sayATOM('loot', currentTone);
+        showAlert(`+ ${item.label}`, 'success');
+      }
+    }
+  });
+  if(!picked) showAlert('NOTHING IN RANGE', '');
+}
+
+// ── EXTRACTION ─────────────────────────────────────────────
+let extracting = false;
+function startExtraction() {
+  if(extracting) return;
+  extracting = true;
+  extractTimer = 0;
+  document.getElementById('extract-progress').classList.add('active');
+}
+
+// ── ENEMY SHOOT ────────────────────────────────────────────
+function enemyShoot(e) {
+  const angle = Math.atan2(drone.y - e.y, drone.x - e.x);
+  const scatter = (Math.random()-0.5)*0.2;
+  enemyBullets.push({ x:e.x, y:e.y, vx:Math.cos(angle+scatter)*4.2, vy:Math.sin(angle+scatter)*4.2, life:100, dmg:e.dmg });
+}
+
+// ── UPDATE ─────────────────────────────────────────────────
+let t = 0;
+function update() {
+  if(state !== 'playing') return;
+  t++;
+
+  // ATOM cooldown
+  if(atomCooldown > 0) atomCooldown--;
+
+  // Tone update
+  currentTone = aggressionScore > 40 ? 'madman' : aggressionScore > 20 ? 'raw' : 'neutral';
+
+  // Idle detection
+  idleTimer++;
+  if(idleTimer > 400) { sayATOM('idle', currentTone); idleTimer = 0; }
+
+  // Battery drain
+  drone.battery = Math.max(0, drone.battery - 0.008);
+  if(drone.battery <= 0) { endRun('battery_dead'); return; }
+
+  // Heat dissipation
+  if(drone.heat > 0) drone.heat = Math.max(0, drone.heat - 0.45);
+
+  // Cooldown
+  if(drone.shootCooldown > 0) drone.shootCooldown--;
+
+  // Invincibility frames
+  if(drone.invFrames > 0) drone.invFrames--;
+
+  // ── Drone movement ──
+  let dx=0, dy=0;
+  if(keys['KeyW']||keys['ArrowUp']) dy=-DRONE_SPEED;
+  if(keys['KeyS']||keys['ArrowDown']) dy+=DRONE_SPEED;
+  if(keys['KeyA']||keys['ArrowLeft']) dx=-DRONE_SPEED;
+  if(keys['KeyD']||keys['ArrowRight']) dx+=DRONE_SPEED;
+  if(dx&&dy) { dx*=0.707; dy*=0.707; }
+  if(dx||dy) { moveEntity(drone, dx, dy, DRONE_RADIUS); idleTimer=0; }
+
+  // Hold E for extraction
+  if(keys['KeyE']) {
+    const tx2 = Math.floor(drone.x/TILE);
+    const ty2 = Math.floor(drone.y/TILE);
+    if(mapData[ty2]&&mapData[ty2][tx2]===4) {
+      if(!extracting) startExtraction();
+      extractTimer += 1;
+      const pct = Math.min(100, extractTimer/180*100);
+      document.getElementById('extract-bar-fill').style.width = pct+'%';
+      if(extractTimer >= 180) { endRun('extracted'); return; }
+    } else {
+      extracting = false;
+      extractTimer = 0;
+      document.getElementById('extract-progress').classList.remove('active');
+      document.getElementById('extract-bar-fill').style.width = '0%';
+    }
+  } else if(extracting) {
+    extracting = false;
+    extractTimer = 0;
+    document.getElementById('extract-progress').classList.remove('active');
+    document.getElementById('extract-bar-fill').style.width = '0%';
+  }
+
+  // Aim angle
+  drone.angle = getAimAngle();
+
+  // Auto-shoot hold
+  if(mouse.down && drone.weapon===0 && t%18===0) tryShoot();
+
+  // ── Camera ──
+  const droneIso = worldToIso(drone.x, drone.y);
+  cam.ix = droneIso.x;
+  cam.iy = droneIso.y;
+  if(cam.shake > 0) { cam.shake *= 0.8; }
+
+  // ── Bullets ──
+  bullets = bullets.filter(b=>{
+    b.x += b.vx; b.y += b.vy; b.life--;
+    if(b.life<=0||isSolid(b.x,b.y)||isCrate(b.x,b.y)) return false;
+    let hit = false;
+    enemies.forEach(e=>{
+      if(hit) return;
+      if(Math.hypot(e.x-b.x, e.y-b.y) < e.radius+4) {
+        hitEnemy(e, b.dmg);
+        hit = true;
+        shake(3);
+      }
+    });
+    return !hit;
+  });
+
+  enemyBullets = enemyBullets.filter(b=>{
+    b.x += b.vx; b.y += b.vy; b.life--;
+    if(b.life<=0||isSolid(b.x,b.y)||isCrate(b.x,b.y)) return false;
+    if(drone.invFrames > 0) return true;
+    if(Math.hypot(drone.x-b.x, drone.y-b.y) < DRONE_RADIUS+4) {
+      drone.hp -= b.dmg;
+      drone.invFrames = 20;
+      flash('#ff2244', 0.35);
+      shake(5);
+      if(drone.hp < 30 && Math.random()<0.3) sayATOM('low_hp', currentTone);
+      else if(Math.random()<0.2) sayATOM('damage', currentTone);
+      if(drone.hp <= 0) { endRun('dead'); }
+      return false;
+    }
+    return true;
+  });
+
+  // ── Enemies ──
+  enemies.forEach(e=>{
+    const dist = Math.hypot(drone.x-e.x, drone.y-e.y);
+    const detectionRange = 240;
+
+    if(dist < detectionRange && e.state==='idle') {
+      e.state = 'chase';
+      sayATOM('enemy_spot', currentTone);
+    }
+
+    e.angle = Math.atan2(drone.y-e.y, drone.x-e.x);
+
+    if(e.state==='chase' && e.speed > 0) {
+      const spd = e.speed;
+      const edx = Math.cos(e.angle)*spd;
+      const edy = Math.sin(e.angle)*spd;
+      moveEntity(e, edx, edy, e.radius);
+    }
+
+    if(e.shootInterval > 0) {
+      e.shootTimer--;
+      if(e.shootTimer <= 0 && dist < e.range && e.state==='chase') {
+        enemyShoot(e);
+        e.shootTimer = e.shootInterval + Math.random()*20;
+      }
+    } else if(e.speed > 0 && dist < e.radius+DRONE_RADIUS+4) {
+      // Melee
+      if(drone.invFrames <= 0) {
+        drone.hp -= e.dmg * 0.07;
+        drone.invFrames = 8;
+      }
+    }
+  });
+
+  // ── Camera shake offset ──
+  const sx = cam.shake > 0.5 ? (Math.random()-0.5)*cam.shake : 0;
+  const sy = cam.shake > 0.5 ? (Math.random()-0.5)*cam.shake : 0;
+  cam.ox = sx; cam.oy = sy;
+
+  updateHUD();
+}
+
+function updateHUD() {
+  const batPct = Math.max(0, Math.min(100, Math.round(drone.battery/drone.maxBattery*100)));
+  const hpPct = Math.max(0, Math.min(100, Math.round(drone.hp/drone.maxHp*100)));
+  const heatPct = Math.max(0, Math.min(100, Math.round(drone.heat)));
+
+  document.getElementById('bat-pct').textContent = batPct+'%';
+  document.getElementById('hp-pct').textContent = hpPct+'%';
+  document.getElementById('heat-pct').textContent = heatPct+'%';
+
+  const batBar = document.getElementById('battery-bar');
+  const hpBar = document.getElementById('health-bar');
+  batBar.style.width = batPct+'%';
+  hpBar.style.width = hpPct+'%';
+  document.getElementById('heat-bar').style.width = heatPct+'%';
+
+  batBar.className = 'bar-fill' + (batPct<25?' critical':'');
+  hpBar.className = 'bar-fill' + (hpPct<25?' critical':'');
+}
+
+// ── RENDER ─────────────────────────────────────────────────
+function render() {
+  ctx.clearRect(0,0,W,H);
+  if(state !== 'playing') return;
+
+  const sx = cam.shake > 0.5 ? (Math.random()-0.5)*cam.shake : 0;
+  const sy = cam.shake > 0.5 ? (Math.random()-0.5)*cam.shake : 0;
+
+  ctx.save();
+  ctx.translate(sx, sy);
+
+  const halfW = TILE / 2;
+  const halfH = TILE / 4;
+
+  // Isometric tiles
+  for(let ty=0;ty<MAP_H;ty++) {
+    for(let tx=0;tx<MAP_W;tx++) {
+      const tile = mapData[ty][tx];
+      const center = worldToScreen(tx*TILE + TILE/2, ty*TILE + TILE/2);
+
+      ctx.beginPath();
+      ctx.moveTo(center.x, center.y - halfH);
+      ctx.lineTo(center.x + halfW, center.y);
+      ctx.lineTo(center.x, center.y + halfH);
+      ctx.lineTo(center.x - halfW, center.y);
+      ctx.closePath();
+      ctx.fillStyle = tileColor(tile);
+      ctx.fill();
+      ctx.strokeStyle = tileStroke(tile);
+      ctx.lineWidth = tile===1 ? 2 : 1;
+      ctx.stroke();
+
+      if(tile===1) {
+        ctx.fillStyle = 'rgba(30,80,160,0.16)';
+        ctx.beginPath();
+        ctx.moveTo(center.x, center.y - halfH);
+        ctx.lineTo(center.x + halfW, center.y);
+        ctx.lineTo(center.x + halfW, center.y - 10);
+        ctx.lineTo(center.x, center.y - halfH - 10);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      if(tile===4) {
+        const pulse = Math.sin(t*0.05)*0.3+0.35;
+        ctx.fillStyle = `rgba(57,255,20,${pulse})`;
+        ctx.beginPath();
+        ctx.arc(center.x, center.y, 10, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // Depth-sorted world entities
+  const drawQueue = [];
+
+  lootItems.forEach(item=>{
+    if(item.collected) return;
+    drawQueue.push({ kind:'loot', y:item.y, item });
+  });
+  enemies.forEach(e=> drawQueue.push({ kind:'enemy', y:e.y, enemy:e }));
+  bullets.forEach(b=> drawQueue.push({ kind:'bullet', y:b.y, bullet:b }));
+  enemyBullets.forEach(b=> drawQueue.push({ kind:'enemyBullet', y:b.y, bullet:b }));
+  drawQueue.push({ kind:'drone', y:drone.y, drone });
+  drawQueue.sort((a,b)=>a.y-b.y);
+
+  drawQueue.forEach(entry=>{
+    if(entry.kind==='loot') {
+      const item = entry.item;
+      const bob = Math.sin(t*0.05 + item.bobOffset)*3;
+      const p = worldToScreen(item.x, item.y + bob);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.shadowColor = '#00d4ff';
+      ctx.shadowBlur = 10;
+      ctx.font = '20px serif';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(item.emoji, 0, 0);
+      ctx.shadowBlur = 0;
+      ctx.font = '7px Share Tech Mono';
+      ctx.fillStyle='#00d4ff';
+      ctx.fillText(item.label, 0, 14);
+      ctx.restore();
+      return;
+    }
+
+    if(entry.kind==='enemy') {
+      const e = entry.enemy;
+      const p = worldToScreen(e.x, e.y);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(e.angle);
+      ctx.shadowColor = e.color;
+      ctx.shadowBlur = e.state==='chase' ? 10 : 4;
+
+      if(e.type==='turret') {
+        ctx.fillStyle = e.color;
+        ctx.fillRect(-e.radius,-e.radius,e.radius*2,e.radius*2);
+        ctx.strokeStyle = '#ff6688';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(-e.radius,-e.radius,e.radius*2,e.radius*2);
+        ctx.fillStyle='#ff6688'; ctx.fillRect(0,-3,e.radius+5,6);
+      } else if(e.type==='patrol') {
+        ctx.fillStyle = e.color;
+        ctx.beginPath();
+        ctx.moveTo(e.radius, 0);
+        ctx.lineTo(-e.radius, -e.radius*0.7);
+        ctx.lineTo(-e.radius*0.5, 0);
+        ctx.lineTo(-e.radius, e.radius*0.7);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle='#66aaff'; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.fillStyle='#66aaff'; ctx.fillRect(0,-2,e.radius+4,4);
+      } else {
+        ctx.fillStyle = e.color;
+        ctx.beginPath(); ctx.arc(0,0,e.radius,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle='#ff8866'; ctx.lineWidth=1.5; ctx.stroke();
+        ctx.fillStyle='#ff8866'; ctx.fillRect(0,-2,e.radius+4,4);
+      }
+      ctx.shadowBlur = 0;
+      ctx.restore();
+
+      const hp = worldToScreen(e.x, e.y - e.radius - 12);
+      const barW = e.radius*2+4;
+      const hpRatio = e.hp/e.maxHp;
+      ctx.fillStyle='rgba(0,0,0,0.7)'; ctx.fillRect(hp.x-barW/2, hp.y, barW, 4);
+      ctx.fillStyle = hpRatio > 0.5 ? '#39ff14' : hpRatio > 0.25 ? '#ffcc00' : '#ff2244';
+      ctx.fillRect(hp.x-barW/2, hp.y, barW*hpRatio, 4);
+      return;
+    }
+
+    if(entry.kind==='bullet' || entry.kind==='enemyBullet') {
+      const b = entry.bullet;
+      const p = worldToScreen(b.x, b.y);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      if(entry.kind==='enemyBullet') {
+        ctx.shadowColor='#ff4444'; ctx.shadowBlur=8;
+        ctx.fillStyle='#ff6666';
+      } else {
+        ctx.shadowColor='#00d4ff'; ctx.shadowBlur=10;
+        ctx.fillStyle='#88eeff';
+      }
+      ctx.beginPath(); ctx.arc(0,0,3,0,Math.PI*2); ctx.fill();
+      ctx.restore();
+      return;
+    }
+
+    if(entry.kind==='drone') {
+      const p = worldToScreen(drone.x, drone.y);
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(drone.angle);
+
+      if(keys['KeyW']||keys['KeyS']||keys['KeyA']||keys['KeyD']||keys['ArrowUp']||keys['ArrowDown']||keys['ArrowLeft']||keys['ArrowRight']) {
+        ctx.shadowColor='#0088ff'; ctx.shadowBlur=20;
+        ctx.fillStyle='rgba(0,100,255,0.3)';
+        ctx.beginPath(); ctx.arc(-DRONE_RADIUS, 0, 8, 0, Math.PI*2); ctx.fill();
+      }
+
+      ctx.shadowColor = '#00d4ff';
+      ctx.shadowBlur = 18;
+
+      ctx.fillStyle = drone.invFrames>0 ? '#ff4444' : '#1a3a6a';
+      ctx.beginPath();
+      ctx.moveTo(DRONE_RADIUS, 0);
+      ctx.lineTo(-DRONE_RADIUS, -DRONE_RADIUS*0.6);
+      ctx.lineTo(-DRONE_RADIUS*0.6, 0);
+      ctx.lineTo(-DRONE_RADIUS, DRONE_RADIUS*0.6);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.strokeStyle = '#00d4ff'; ctx.lineWidth=1.5; ctx.stroke();
+
+      ctx.fillStyle = '#00d4ff';
+      ctx.shadowBlur = 6;
+      ctx.fillRect(DRONE_RADIUS-2, -2, DRONE_RADIUS+4, 4);
+
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+  });
+
+  // Crates/extract labels on top for readability.
+  for(let ty=0;ty<MAP_H;ty++) {
+    for(let tx=0;tx<MAP_W;tx++) {
+      const tile = mapData[ty][tx];
+      if(tile !== 3 && tile !== 4) continue;
+      const center = worldToScreen(tx*TILE + TILE/2, ty*TILE + TILE/2);
+      if(tile===3) {
+        ctx.font = '18px serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText('📦', center.x, center.y - 2);
+      } else if(tile===4) {
+        ctx.font='8px Share Tech Mono';
+        ctx.fillStyle='#39ff14';
+        ctx.textAlign='center'; ctx.textBaseline='bottom';
+        ctx.fillText('EXTRACT', center.x, center.y - 12);
+      }
+    }
+  }
+
+  ctx.restore();
+
+  renderMinimap();
+}
+
+// ── MINIMAP ────────────────────────────────────────────────
+function renderMinimap() {
+  mmCtx.clearRect(0,0,140,140);
+  const scaleX = 140/MAP_W;
+  const scaleY = 140/MAP_H;
+  for(let ty=0;ty<MAP_H;ty++) {
+    for(let tx=0;tx<MAP_W;tx++) {
+      const t2 = mapData[ty][tx];
+      if(t2===1) mmCtx.fillStyle='#1a2844';
+      else if(t2===4) mmCtx.fillStyle='rgba(57,255,20,0.6)';
+      else if(t2===0||t2===2||t2===3) mmCtx.fillStyle='rgba(20,35,65,0.8)';
+      else continue;
+      mmCtx.fillRect(tx*scaleX, ty*scaleY+16, scaleX, scaleY);
+    }
+  }
+  // Enemies
+  enemies.forEach(e=>{
+    const ex = e.x/TILE*scaleX;
+    const ey = e.y/TILE*scaleY+16;
+    mmCtx.fillStyle='#ff4444';
+    mmCtx.fillRect(ex-1.5,ey-1.5,3,3);
+  });
+  // Drone
+  const dx2 = drone.x/TILE*scaleX;
+  const dy2 = drone.y/TILE*scaleY+16;
+  mmCtx.shadowColor='#00d4ff'; mmCtx.shadowBlur=6;
+  mmCtx.fillStyle='#00d4ff';
+  mmCtx.beginPath(); mmCtx.arc(dx2,dy2,3,0,Math.PI*2); mmCtx.fill();
+  mmCtx.shadowBlur=0;
+}
+
+// ── END RUN ────────────────────────────────────────────────
+function endRun(reason) {
+  state = reason;
+  const screen = document.getElementById('end-screen');
+  const title = document.getElementById('end-title');
+  const sub = document.getElementById('end-sub');
+  const grid = document.getElementById('result-grid');
+
+  if(reason==='extracted') {
+    title.textContent='EXTRACTED';
+    title.style.color='var(--accent3)';
+    sub.textContent='ALL RESOURCES SECURED';
+    sayATOM('extract', currentTone);
+  } else if(reason==='battery_dead') {
+    title.textContent='POWER DEPLETED';
+    title.style.color='var(--warn)';
+    sub.textContent='BATTERY EXHAUSTED // DRONE SHUTDOWN';
+    flash('#ffcc00', 0.45);
+  } else {
+    title.textContent='DRONE LOST';
+    title.style.color='var(--danger)';
+    sub.textContent='HULL INTEGRITY FAILURE';
+    flash('#ff0000', 0.6);
+  }
+
+  grid.innerHTML = `
+    <div class="result-item">KILLS <div class="rv">${kills}</div></div>
+    <div class="result-item">SCORE <div class="rv">${score}</div></div>
+    <div class="result-item">CARGO <div class="rv">${inventory.length} items</div></div>
+    <div class="result-item">BATTERY <div class="rv">${Math.round(drone.battery)}%</div></div>
+  `;
+
+  screen.style.display='flex';
+}
+
+// ── INIT ───────────────────────────────────────────────────
+function initGame() {
+  generateMap();
+  spawnEnemies();
+  spawnLoot();
+  drone.x = START_TX*TILE + TILE/2;
+  drone.y = START_TY*TILE + TILE/2;
+  drone.hp=100; drone.battery=100; drone.heat=0;
+  drone.ammo=[24,Infinity,3];
+  drone.weapon=0; drone.shootCooldown=0; drone.invFrames=0;
+  inventory=[]; score=0; kills=0; aggressionScore=0;
+  bullets=[]; enemyBullets=[];
+  t=0; atomCooldown=0; idleTimer=0;
+  const startIso = worldToIso(drone.x, drone.y);
+  cam.ix = startIso.x;
+  cam.iy = startIso.y;
+  renderInventoryUI();
+  updateWeaponHUD();
+  document.getElementById('kill-count').textContent='0';
+  document.getElementById('score-display').textContent='0';
+  document.getElementById('w1-ammo').textContent='24';
+  document.getElementById('w3-ammo').textContent='3';
+  document.getElementById('extract-progress').classList.remove('active');
+  extracting=false; extractTimer=0;
+  state='playing';
+  setTimeout(()=>sayATOM('start', 'neutral'), 800);
+}
+
+// ── LOOP ───────────────────────────────────────────────────
+function loop() {
+  requestAnimationFrame(loop);
+  update();
+  render();
+}
+
+// ── BUTTONS ────────────────────────────────────────────────
+document.getElementById('start-btn').addEventListener('click', ()=>{
+  document.getElementById('start-screen').style.display='none';
+  initGame();
+});
+
+document.getElementById('restart-btn').addEventListener('click', ()=>{
+  document.getElementById('end-screen').style.display='none';
+  initGame();
+});
+
+loop();
+</script>
+</body>
+</html>
